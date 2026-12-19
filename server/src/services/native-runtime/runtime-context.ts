@@ -1,5 +1,6 @@
 import { LIVE_APP_CONTRACT, NO_APP_CONTRACT } from "./app-tool-contract.js";
-import { mappedFiles, repositoryRuntimeFiles, skillPackageRuntime } from "../skill-package-runtime.js";
+import { mappedSkillPackageFiles } from "../skill-package-files.js";
+import { repositoryRuntimeFiles, skillPackageRuntime } from "../skill-package-runtime.js";
 import { cachedSkillPackageManifest, skillPackageStore, withSkillPackageReadScope, type StoredSkillVersion } from "../skill-package-store.js";
 import { readInstalledSkills, type InstalledRuntimeSkill } from "../../modules/skills/index.js";
 import { skillAccessService } from "../skill-access.js";
@@ -280,7 +281,7 @@ async function materializeAssetInternal(files: AssetFile[] | SkillProjection, ki
       }
     }
     // A peer may have completed a repair while we waited for the digest lock.
-    if (!locked) return withRuntimeAssetUse(digest, publishOrReuse, true);
+    if (!locked) return withRuntimeAssetUse(digest, publishOrReuse, "repair");
     forgetPublishedAsset(digest, manifestDigest);
     await measureRunPhase("runtime_context.asset_materialize", async () => {
       // The digest lock already checked the asset root. Validate only the
@@ -374,7 +375,7 @@ export async function cachedSkillSource(version: StoredSkillVersion, receipt: In
     ? version.repositorySkillPath && version.repositoryWrapper != null
       ? repositoryRuntimeFiles(manifest, version.repositorySkillPath, version.repositoryWrapper)
       : null
-    : mappedFiles(version, manifest);
+    : mappedSkillPackageFiles(manifest, version.packageFileMap);
   if (!files) return null;
   const { bundle } = await describeAsset({ files });
   return await installedSkillAvailable(bundle) ? bundle.rootPath : null;
